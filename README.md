@@ -104,7 +104,7 @@ stateDiagram-v2
 | Persistence | Spring Data JPA, Hibernate 7, MySQL 8.4 (InnoDB), Flyway |
 | Messaging | Spring Kafka, Apache Kafka (KRaft), Dead Letter Topic |
 | Observability | Spring Boot Actuator (liveness/readiness), Micrometer Prometheus, MDC, Logstash JSON (`prod`) |
-| Frontend Simulator | React 19, TypeScript, Vite 6 (`frontend/`) with live pipeline visualizer & HTTP wire inspector |
+| Frontend Simulator | React 19, TypeScript, Vite 6 (`frontend/`), Node + jsdom UI regression suite |
 | API Docs | OpenAPI 3 / Swagger UI (`springdoc-openapi` `3.3.1`) |
 | Testing | JUnit 5, Mockito, `MockMvc`, `RestTestClient`, Testcontainers 2 (MySQL 8.4, Kafka) |
 | CI & Containers | GitHub Actions, Layered Multi-Stage Dockerfile (`jarmode=tools`), Docker Compose |
@@ -187,13 +187,32 @@ export DB_PASSWORD="payment_pass"
 SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-In a second terminal, launch the React Transaction Flow Simulator (`http://localhost:5173`, proxying `/api` and `/actuator` to `localhost:8080`):
+In a second terminal, launch the React Transaction Flow Simulator (`http://localhost:5173`, proxying `/api` and `/actuator` to `localhost:8080`, or override via `VITE_BACKEND_URL`):
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
+
+---
+
+## Frontend Simulator (`ClearLedger` — React + TypeScript)
+
+Located in [`frontend/`](frontend/README.md), the ClearLedger UI lets you run and inspect the entire payment and ledger architecture live in the browser:
+
+- **Guided Scenarios (Preview & Run):** Select any of 5 end-to-end backend scenarios to preview its steps without mutating data, then click **Run scenario** to execute against Spring Boot + MySQL + Kafka:
+  1. **Payment settlement** — creates a payment, settles funds atomically across USD demo wallets (`CUST-SIM-01` → `MERCH-SIM-01`), and confirms Kafka audit delivery.
+  2. **Failure and retry** — transitions through `FAILED`, proves direct `PATCH` is rejected (`409`), retries into attempt #2, and completes.
+  3. **Duplicate request** — replays an identical `Idempotency-Key` (`201` → `200 Replayed`) and proves a mutated payload is blocked (`409 IDEMPOTENCY_KEY_CONFLICT`).
+  4. **Insufficient funds** — overdraws the buyer wallet, proves outer ACID rollback leaves balances and payment untouched, and confirms the `REQUIRES_NEW` `FAILED` audit row.
+  5. **Concurrent transfers** — dispatches 6 simultaneous bidirectional transfers (`A → B` and `B → A`) to verify deadlock-free row locking and exact conservation of funds.
+- **Manual Payment Workbench:** Create payments with custom/regenerable `Idempotency-Key` headers, step through allowed lifecycle transitions (`PROCESSING`, `SUCCESS`, `FAILED`, `CANCELLED`, `Retry`), execute atomic account settlements, and reverse completed settlements from the joined **Payment record**.
+- **Technical Inspector Mode (`src/technical/`):** Switch into **Technical** view to inspect a live **Flow map**, **Sequence trace**, **MySQL database table changes & wallet balance deltas**, **Kafka event trail**, and read-only lookup for any previously saved `PAY-...` reference.
+- **Accounts & Ledger Explorer (`src/ledger/`):** Register customers, open multi-currency accounts, run deposits/withdrawals/transfers, inspect the **5-table JOIN paginated statement**, and query the **multi-table `GROUP BY` customer financial summary**.
+- **Event Audit & On-Demand HTTP Trace Drawer:** Filter `consumed_payment_events` by payment reference and open **HTTP trace** anytime to inspect the last 60 captured requests, response statuses, `X-Request-Id` headers, `Idempotency-Replayed` flags, and RFC 9457 error bodies.
+
+---
 
 ### 3. Quick cURL Walkthrough (Normalized Accounts + ACID Settlement + Joins)
 
@@ -236,13 +255,15 @@ curl -s "http://localhost:8080/api/v1/payments/reference/${REF}/details" | jq
 
 ## Automated Testing
 
-Run the full suite (requires Docker running for Testcontainers MySQL 8.4 and Kafka):
+### Backend Test Suite (50 tests)
+
+Run the full backend suite (requires Docker running for Testcontainers MySQL 8.4 and Kafka):
 
 ```bash
 ./mvnw clean verify
 ```
 
-The suite includes **50 automated tests** across the full testing pyramid:
+The backend suite spans the full testing pyramid:
 - **Unit tests:** `PaymentLifecycleTest`, `AccountDomainTest`, `RequestHashServiceTest`, `PaymentServiceTest`, `OutboxEventProcessorTest`, `PaymentEventConsumerTest`
 - **WebMVC slice tests:** `PaymentControllerTest`, `PaymentEventAuditControllerTest`, `GlobalExceptionHandlerTest`
 - **JPA persistence tests (MySQL 8.4):** `PaymentPersistenceTest` (Flyway `V1` + `V2` validation, unique constraints, MySQL `FOR UPDATE OF e SKIP LOCKED`, per-aggregate sequence ordering, lease-token fencing & reclaim)
@@ -252,9 +273,21 @@ The suite includes **50 automated tests** across the full testing pyramid:
   - **20-thread simultaneous bidirectional transfer stress test (`A → B` and `B → A`)** proving deadlock freedom and exact conservation of funds
 - **Payment Lifecycle, Concurrent Idempotency & Kafka DLT tests:** `PaymentProcessingIntegrationTest` (8-thread concurrent `Idempotency-Key` race, full retry lifecycle, outbox-to-audit flow, Actuator probes) and `PaymentKafkaAndDltIntegrationTest` (duplicate `eventId` deduplication, poison payload routing to `payment-events-dlt`)
 
+### Frontend Test Suite (20 tests)
+
+Run the React UI regression tests (uses Node's built-in test runner, `jsdom`, and an in-memory API fixture — no database or Kafka required) and TypeScript production build:
+
+```bash
+cd frontend
+npm test
+npm run build
+```
+
+Covers all 5 guided scenarios (preview + execution), false-positive guards (server error rollback, conflicting payload replay, delayed/missing Kafka events), manual lifecycle persistence, Technical inspector flow/diff views, ledger validation, audit filtering, and HTTP wire trace controls.
+
 ---
 
 ## Project Status
 
-Core payment processing, normalized MySQL 3NF schema, multi-table joins, ACID double-entry ledger transactions, deadlock-free row locking, transactional outbox relay, Kafka consumer deduplication, dead-letter handling, and audit APIs are implemented and verified against real MySQL 8.4 and Kafka containers.
+Core payment processing, normalized MySQL 3NF schema, multi-table joins, ACID double-entry ledger transactions, deadlock-free row locking, transactional outbox relay, Kafka consumer deduplication, dead-letter handling, audit APIs, and the ClearLedger React simulator UI (including Technical mode) are implemented and verified.
 
