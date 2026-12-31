@@ -1,4 +1,8 @@
-# Fintech Payment Processing API
+<p align="center">
+  <img src="docs/images/clearledger-banner.jpg" alt="ClearLedger — Payment Processing API" width="100%" />
+</p>
+
+# ClearLedger — Fintech Payment Processing API
 
 A production-oriented, fault-tolerant RESTful Payment & Double-Entry Ledger Backend built with **Java 25 LTS**, **Spring Boot 4.2**, **MySQL 8.4 (InnoDB)**, and **Apache Kafka**.
 
@@ -32,19 +36,7 @@ Designed for financial correctness under retries and concurrency — combining a
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    Client["Client / Checkout Service"] --> Corr["X-Request-Id MDC Filter"]
-    Corr --> Ctrl["REST Controllers\n/payments · /customers · /accounts\n/transactions · /payment-events"]
-    Ctrl --> Svc["Payment & ACID Ledger Services\n(Idempotency + Ascending-ID FOR UPDATE)"]
-    Svc -->|"Single ACID Tx"| MySQL[("MySQL 8.4 InnoDB (3NF)\ncustomers · accounts · payments\npayment_attempts · ledger_transactions\nledger_entries · outbox_events")]
-    Outbox["Scheduled Outbox Processor\n(SKIP LOCKED + Lease Token)"] -->|"Poll & Claim"| MySQL
-    Outbox -->|"Acked Publish"| Kafka[["Apache Kafka (KRaft)\npayment-events"]]
-    Kafka --> Consumer["Idempotent Consumer\n(INSERT IGNORE + Backoff)"]
-    Consumer -->|"Audit Trail"| Audit[("MySQL 8.4\nconsumed_payment_events")]
-    Consumer -->|"Poison / Exhausted"| DLT[["Dead Letter Topic\npayment-events-dlt"]]
-    Svc --> Prom["Actuator Probes &\nPrometheus Metrics"]
-```
+![ClearLedger Payment Processing Architecture](docs/images/payment-architecture.svg)
 
 ---
 
