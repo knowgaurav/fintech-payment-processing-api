@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: fintech-payment-processing-api-test
+  jpa:
+    show-sql: false
+
+app:
+  outbox:
+    poll-interval-ms: 200
+    initial-backoff: 100ms
+    max-backoff: 1s
+  kafka:
+    consumer:
+      retry:
+        max-attempts: 2
+        initial-interval-ms: 100
+        multiplier: 2.0
+        max-interval-ms: 500
+
+logging:
+  level:
+    com.gaurav.payment: DEBUG
