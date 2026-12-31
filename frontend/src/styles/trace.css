@@ -1,0 +1,31 @@
+.trace-toggle { min-height: 37px; padding: 0 11px; font-size: 13px; }
+.trace-toggle span { background: #eef0f7; padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+dialog {
+  margin: 0 0 0 auto;
+  padding: 0;
+  width: min(580px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+dialog::backdrop { background: #16193266; }
+body:has(dialog[open]) { overflow: hidden; }
+.drawer { min-height: 100%; padding: 0 22px 24px; }
+.drawer .panel-header { position: sticky; top: 0; background: white; padding: 20px 0; margin: 0; }
+.drawer h2 { margin-right: auto; }
+.drawer button { display: flex; }
+.request { border-top: 1px solid var(--border); padding: 14px 0; font-size: 13px; }
+.request summary { display: flex; gap: 9px; align-items: center; cursor: pointer; }
+.request summary::-webkit-details-marker { display: none; }
+.request[open] summary svg { transform: rotate(90deg); }
+.request code { flex: 1; }
+.request p, .request h3 { margin: 10px 0; }
+.request pre { padding: 16px; border-radius: 10px; background: #191e45; color: #e1e6ff; white-space: pre-wrap; }
+@media (max-width: 480px) {
+  .trace-toggle { padding: 0 8px; gap: 5px; }
+  .trace-toggle svg, .request small { display: none; }
+  .drawer { padding: 0 14px; }
+}

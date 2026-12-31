@@ -1,0 +1,137 @@
+@import './controls.css';
+@import './simulator.css';
+@import './trace.css';
+
+:root {
+  --ink: #161d36;
+  --ink-muted: #5c667e;
+  --accent: #5346cb;
+  --accent-tint: #efefff;
+  --border: #dfe3ed;
+  --ok: #08745b;
+  --danger: #af3444;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background: #f6f7fb;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -.025em; }
+h1 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.04em; }
+h2 { font-size: 19px; }
+h3 { margin-bottom: 10px; font-size: 15px; }
+p, small { color: var(--ink-muted); }
+small { font-size: 13px; font-weight: 400; }
+h1 + p, h2 + p { margin-top: 6px; }
+svg { flex-shrink: 0; }
+code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+.topbar { background: white; border-bottom: 1px solid var(--border); }
+.bar-inner, main { width: min(1120px, 92%); margin: auto; }
+.bar-inner, nav, nav button, .brand, .health { display: flex; align-items: center; }
+.bar-inner { gap: 24px; }
+.brand { gap: 10px; font-size: 20px; letter-spacing: -.045em; font-weight: 730; }
+.brand span {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  color: white;
+  background: var(--accent);
+  border-radius: 10px;
+}
+nav { gap: clamp(16px, 2.1vw, 34px); margin: 0 auto 0 3%; }
+nav button {
+  height: 74px;
+  position: relative;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 560;
+}
+nav button[aria-current], nav button:hover { color: var(--accent); }
+nav button[aria-current]::after {
+  content: '';
+  height: 3px;
+  background: currentColor;
+  position: absolute;
+  inset: auto 0 -1px;
+}
+.health { gap: 8px; color: var(--ink-muted); font-size: 13px; font-weight: 500; }
+.health i, .state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.health.up { color: var(--ok); }
+.up i { background: #13aa80; box-shadow: 0 0 0 4px #e0f7f0; }
+.down { color: var(--danger); }
+main, .workspace { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+main { padding: 44px 0 72px; }
+.stage-header, .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.stage-header { margin-bottom: 6px; }
+.panel-header, .panel > h2 { margin-bottom: 21px; }
+.panel, .picker, .scenario {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 4px #23285405;
+  min-width: 0;
+}
+.panel { padding: 26px; }
+.panel-subtitle { font-size: 14px; }
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.two-col > * { min-width: 0; }
+.stack, .kv-item { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.kv-strip, .payment-summary {
+  padding: 16px;
+  border-radius: 10px;
+  background: #f6f7fb;
+  display: flex;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kv-item { gap: 3px; }
+.kv-label, .payment-summary p { font-size: 13px; }
+.kv-value { font-weight: 600; }
+.payment-summary strong { font-size: 20px; }
+.payment-summary p { width: 100%; overflow-wrap: anywhere; }
+.empty-state { text-align: center; color: var(--ink-muted); padding: 36px 12px; }
+.empty-state svg { margin: 24px auto 12px; color: var(--accent); }
+.empty-state p { max-width: 28ch; margin: auto; }
+
+@media (max-width: 1010px) {
+  .bar-inner { flex-wrap: wrap; gap: 0 16px; padding-top: 14px; }
+  .health { margin-left: auto; }
+  nav { order: 1; width: 100%; margin: 4px 0 0; gap: 28px; }
+  nav button { height: 48px; }
+  main { padding-top: 28px; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .brand { font-size: 17px; gap: 7px; }
+  .brand span { width: 30px; height: 30px; border-radius: 8px; }
+  .bar-inner { gap: 0 10px; }
+  .health { font-size: 0; gap: 0; margin-right: 4px; }
+  nav { justify-content: space-between; gap: 6px; }
+  nav button { font-size: 13px; }
+  nav svg { display: none; }
+  .stage-header { align-items: stretch; flex-direction: column; margin: 0; }
+  .stage-header p { font-size: 14px; }
+  main, .workspace { gap: 16px; }
+  .panel { padding: 18px; }
+  .panel-header { margin-bottom: 16px; }
+  .input-row { max-width: 100%; }
+  input, select { font-size: 16px; }
+}
